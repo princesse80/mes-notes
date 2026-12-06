@@ -2,17 +2,58 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Mes notes — Notes de l'étudiant</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mes notes — mes notes</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h1>Mes notes</h1>
+    <header class="barre">
+        <p class="logo">Mes notes</p>
+        <nav>
+            <a href="index.html">Retour à l'accueil</a>
+            <a href="moyenne.html">Ma moyenne</a>
+            <a href="saisie.html">Espace enseignant</a>
+        </nav>
+    </header>
 
-    <ul>
-        <li>Mathématiques : 15/20</li>
-        <li>Informatique : 17/20</li>
-        <li>Réseaux : 14/20</li>
-    </ul>
+    <main>
+        <p id="message" role="status"></p>
+        <h1>Mes notes</h1>
 
-    <a href="index.html">Retour à l'accueil</a>
+        <section id="cartes">
+            <h2>Liste des notes</h2>
+
+            <article class="carte">
+                <h2>Mathématiques</h2>
+                <p>15/20</p>
+                <time datetime="2026-11-10">10 novembre 2026</time>
+            </article>
+
+            <article class="carte">
+                <h2>Informatique</h2>
+                <p>17/20</p>
+                <time datetime="2026-11-10">10 novembre 2026</time>
+            </article>
+
+            <article class="carte">
+                <h2>Réseaux</h2>
+                <p>12/20</p>
+                <time datetime="2026-11-10">10 novembre 2026</time>
+            </article>
+
+            <article class="carte insuffisant">
+                <h2>Physique</h2>
+                <p>08/20 (insuffisant)</p>
+                <time datetime="2026-11-10">10 novembre 2026</time>
+            </article>
+
+        </section>
+
+    </main>
+
+    <footer>FST — Master sécurité — 2026</footer>
+
+     <script src="js/api.js" defer></script>
+     <script src="js/notes.js" defer></script>
 </body>
 </html>

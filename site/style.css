@@ -1,0 +1,81 @@
+:root {
+    --fond: #f6f4ef;
+    --texte: #16213a;
+    --accent: #b4521c;
+    --carte: #ffffff;
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: system-ui, sans-serif;
+    background: var(--fond);
+    color: var(--texte);
+    min-height: 100vh;
+}
+
+body {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+}
+
+main {
+    padding: 20px;
+}
+
+.barre {
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    gap: 12px;
+}
+
+.barre nav {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+#cartes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+}
+
+.carte {
+    background: var(--carte);
+    padding: 16px;
+    border-radius: 8px;
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+input, select, textarea, button {
+    min-height: 44px;
+    padding: 10px;
+    width: 100%;
+}
+
+.insuffisant {
+    color: red;
+}
+
+@media (min-width: 768px) {
+    .barre {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .barre nav {
+        flex-direction: row;
+    }
+}
+

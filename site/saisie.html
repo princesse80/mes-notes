@@ -2,13 +2,50 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Mes notes — Espace enseignant</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h1>Espace enseignant</h1>
+    <header class="barre">
+        <p class="logo">Mes notes</p>
+        <nav>
+            <a href="mes-notes.html">Mes notes</a>
+            <a href="moyenne.html">Ma moyenne</a>
+            <a href="index.html">Aller au page d'acceuil</a>
+        </nav>
+    </header>
 
-    <p>Saisie des notes des étudiants.</p>
+    <main>
+        <p id="message" role="status"></p>
+        <h1>Espace enseignant</h1>
+        <form id="saisie">
+           <label for="etudiantId">Étudiant</label>
+           <select id="etudiantId" name="etudiantId" required> </select>
 
-    <a href="index.html">Retour à l'accueil</a>
+           <label for="matiereId">Matière</label>
+           <select id="matiereId" name="matiereId" required>
+                 <option value="1">Plateformes et frameworks</option>
+                 <option value="2">Math pour la cryptographie</option>
+                 <option value="3">Administration et securite des systemes</option>
+                 <option value="4">Complexite et corps fini</option>
+                 <option value="5">Anglais </option>
+           </select>
+
+           <label for="valeur">Note</label>
+           <input id="valeur" name="valeur" type="number" min="0" max="20" step="0.01" required>
+
+           <label for="commentaire">Commentaire</label>
+           <textarea id="commentaire" name="commentaire"    maxlength="500"></textarea>
+
+           <button type="submit">Publier la note</button>
+        </form>
+
+    </main>
+
+    <footer>FST — Master sécurité — 2026</footer>
+
+       <script src="js/api.js" defer></script>
+       <script src="js/saisie.js" defer></script>
 </body>
 </html>
