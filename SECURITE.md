@@ -113,3 +113,5 @@ Victime : L’étudiant qui consulte ses notes.
 Jeton exposé : Le jeton d’authentification de l’étudiant, lu depuis sessionStorage et affiché dans une fenêtre d’alerte. Aucun envoi vers un serveur externe n’a été effectué pendant le test.
 
 Correction : Remplacement de innerHTML par createElement(), textContent et replaceChildren() dans notes.js. Après correction, le commentaire s’affiche comme du texte et le script ne s’exécute plus.
+
+Commit de correction : 85814c2
