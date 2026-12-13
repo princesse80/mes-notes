@@ -549,3 +549,352 @@ Conclusion :
 Le scénario de test fonctionne correctement. Il permet de vérifier automatiquement les codes HTTP des différentes routes de l’API, les contrôles d’authentification, les autorisations et la validation des données. Les jetons sont récupérés automatiquement lors des connexions, sans être écrits en dur dans le fichier.
 
 
+
+
+TP 6 — Séances 5 et 6 : Temps réel, MVC et Java EE
+
+Étape 0 — Préparer le projet Java
+
+Commandes exécutées :
+
+* git status
+* java -version
+* mvn -v
+* Création de l’arborescence api/java/.
+* Création de pom.xml et de .gitignore.
+* mvn -q dependency:go-offline
+
+Résultats observés :
+
+Le dépôt était initialement propre. Java 25.0.4 était installé. Maven était d’abord absent, puis a été installé. La commande mvn -q dependency:go-offline s’est terminée avec un code de sortie 0.
+
+Questions :
+
+Pourquoi l’emballage WAR ? Le format WAR permet de regrouper et de déployer une application web Java dans un conteneur de Servlets comme Jetty ou Tomcat.
+
+Qui fournit les bibliothèques ? La dépendance jakarta.servlet-api, déclarée en provided, est fournie à l’exécution par le conteneur. Les dépendances JSTL, qui ne sont pas en provided, sont intégrées dans le WAR avec l’application.
+
+Étape 1 — Ranger mes-notes.html en MVC
+
+Travail effectué :
+
+Le fichier JavaScript initial a été réparti en trois composants :
+
+* modele-notes.js : gestion des données et des règles métier.
+* vue-notes.js : création et modification des éléments HTML.
+* controleur-notes.js : coordination du modèle, de la vue et des événements.
+
+Une bannière #banniere a été ajoutée à mes-notes.html. L’ancien fichier site/js/notes.js a été supprimé avec git rm.
+
+Vérifications :
+
+Les commandes suivantes n’ont affiché aucun résultat :
+
+grep -n "document" site/js/modele-notes.js
+
+grep -n "appeler" site/js/vue-notes.js
+
+Les cartes des notes se sont affichées après la réorganisation MVC.
+
+Question :
+
+La règle « une note inférieure à 10 est insuffisante » a été placée dans le modèle, dans estInsuffisante(), car elle relève de la logique métier. Le texte « (insuffisant) » a été placé dans la vue, car il concerne l’affichage. Cette séparation permet de modifier la présentation sans modifier la règle métier.
+
+Étape 2 — Recevoir les notes en direct avec SSE
+
+Travail effectué :
+
+Le contrôleur utilise EventSource pour écouter les événements note.publiee. Lorsqu’une nouvelle note arrive, elle est ajoutée au modèle, les cartes sont actualisées et une bannière est affichée pendant cinq secondes.
+
+Test 1 — Publication pour un autre étudiant :
+
+Une nouvelle note publiée pour etudiant1 est apparue dans sa page sans rechargement. Une note publiée pour un autre étudiant n’est pas apparue chez etudiant1.
+
+Conclusion : Le filtrage des notes est effectué par l’API. C’est essentiel pour la confidentialité, car un filtrage effectué uniquement par le navigateur laisserait les données des autres étudiants parvenir au client.
+
+Test 2 — EventSource et polling :
+
+Une requête GET /api/flux?jeton=… a été observée dans l’onglet Réseau. Cependant, les en-têtes de réponse n’étaient pas accessibles lors des vérifications effectuées. Le Content-Type: text/event-stream attendu n’a donc pas été confirmé visuellement.
+
+La connexion SSE reste normalement ouverte pour recevoir les événements du serveur sans envoyer des requêtes périodiques. Un polling toutes les cinq secondes pendant une heure enverrait :
+
+3600 / 5 = 720 requêtes
+
+Test 3 — Reconnexion :
+
+Après l’arrêt de l’API, le message « Connexion au direct perdue, nouvelle tentative… » est apparu. Des requêtes flux en échec ont été observées.
+
+Le retour automatique à une connexion fonctionnelle après redémarrage de l’API n’a pas été confirmé. Ce test reste donc partiellement vérifié.
+
+Étape 3 — Le jeton dans l’URL
+
+Manipulation :
+
+Le jeton d’authentification était présent dans l’adresse GET /api/flux?jeton=…, visible dans les traces de l’API et les outils du navigateur.
+
+Une requête a été testée avec curl et un en-tête Authorization: Bearer.
+
+Résultat observé : HTTP 401 Unauthorized.
+
+Résultat attendu : HTTP 200 OK avec les notes de l’étudiant.
+
+La lecture des notes à l’aide du jeton récupéré n’a donc pas été démontrée au cours de cette manipulation.
+
+Risque : Un jeton placé dans une URL peut être enregistré dans les journaux des serveurs, des proxys et certains outils de surveillance. Une personne qui le récupère et qui dispose d’un jeton valide peut usurper la session correspondante.
+
+Solutions proposées :
+
+* Utiliser un cookie sécurisé avec les attributs HttpOnly et SameSite.
+* Utiliser un ticket à usage unique ayant une durée de validité de quelques secondes.
+
+La rubrique « Temps réel » a été ajoutée à SECURITE.md.
+
+Validation de la séance 5 :
+
+Commit : 503188e — « Séance 5 : MVC et alerte en direct ».
+
+Tag créé : v5-site.
+
+Étape 4 — La base de données H2
+
+Travail effectué :
+
+La classe Base, annotée @WebListener, implémente ServletContextListener. Elle crée une base H2 en mémoire à l’aide de JDBC, avec les tables matiere et note, cinq matières et cinq notes initiales.
+
+Difficulté rencontrée :
+
+Le premier lancement de mvn jetty:run a échoué avec le message release version 17 not supported. La commande javac était absente. Après installation du JDK, javac -version a indiqué la version 25.
+
+Résultats observés :
+
+Jetty 12.0.16 a démarré sur le port 8080. Les messages [Base] prête et Started sont apparus.
+
+À l’ouverture de la racine http://localhost:8080/, Jetty a affiché une page Directory: / avec le dossier WEB-INF/, et non le 404 annoncé comme résultat attendu.
+
+Questions :
+
+Qui appelle contextInitialized() ? Le conteneur Jetty crée et initialise automatiquement le listener déclaré avec @WebListener, puis appelle sa méthode contextInitialized() au démarrage de l’application.
+
+Que se passerait-il sans DB_CLOSE_DELAY=-1 ? La base H2 en mémoire serait supprimée après la fermeture de la dernière connexion. Ses tables et ses données seraient perdues.
+
+Étape 5 — Première Servlet : GET /api/matieres
+
+Travail effectué :
+
+La classe MatieresServlet, annotée @WebServlet("/api/matieres"), renvoie les matières en JSON à partir d’une requête JDBC avec PreparedStatement.
+
+Commande :
+
+curl -i http://localhost:8080/api/matieres
+
+Résultats observés :
+
+* HTTP 200 OK.
+* Content-Type: application/json;charset=utf-8.
+* Affichage des cinq matières, avec les accents corrects.
+* Messages [MatieresServlet] init() et [MatieresServlet] requête n° 1.
+
+Questions :
+
+1. Que manque-t-il pour respecter le contrat de l’API fournie ?
+
+Notre API ne vérifie pas encore le jeton d’authentification et ne contrôle pas les autorisations d’accès.
+
+2. Quand init() est-elle appelée ?
+
+Lors du test, le message init() est apparu au premier appel de la route. La Servlet a donc été initialisée lors de sa première utilisation.
+
+3. Que se passe-t-il avec 100 requêtes concurrentes ?
+
+La commande utilisée était :
+
+for i in $(seq 100); do curl -s -o /dev/null http://localhost:8080/api/matieres & done; wait
+
+Le dernier compteur observé était 101, en comptant la requête initiale.
+
+Une même instance de Servlet peut traiter plusieurs requêtes avec plusieurs threads. Le nombre exact de threads simultanés n’a pas été mesuré.
+
+L’opération compteur++ n’est pas atomique. Même si le résultat observé était 101, ce résultat n’est pas garanti en situation de concurrence.
+
+Stocker l’utilisateur connecté dans un attribut partagé de la Servlet serait dangereux : différentes requêtes pourraient écraser cet attribut et provoquer une fuite de données entre utilisateurs.
+
+4. Quelle méthode apparaît à l’arrêt ?
+
+Après Ctrl+C, le message [MatieresServlet] destroy() est apparu. Cela confirme l’appel de destroy() à l’arrêt de la Servlet.
+
+Étape 6 — Injection SQL et couche DAO
+
+Version vulnérable :
+
+La première version de NotesServlet concaténait directement le paramètre etudiant dans une requête SQL exécutée avec Statement.
+
+Résultats observés avant correction :
+
+Paramètre	Code HTTP	Résultat
+3	200	Deux notes de l’étudiant 3
+abc	500	Erreur SQL révélant notamment Column "ABC" not found
+3 OR 1=1	200	Les cinq notes de plusieurs étudiants
+0 UNION SELECT 1,2,3,4,CURRENT_USER	200	Une ligne avec commentaire = "SA"
+
+Questions sur l’attaque :
+
+1. Que révèle l’erreur avec abc ?
+
+Elle révèle des détails sur le moteur SQL, le nom des colonnes et la structure de la requête. Ces informations peuvent aider un attaquant à élaborer d’autres injections.
+
+2. Quelle requête est réellement exécutée avec 3 OR 1=1 ?
+
+SELECT id, etudiant_id, matiere_id, valeur, commentaire FROM note WHERE etudiant_id = 3 OR 1=1
+
+La condition 1=1 étant toujours vraie, la requête renvoie les cinq notes de tous les étudiants.
+
+3. Que contient le commentaire après l’UNION ?
+
+Le champ commentaire contenait SA, le nom de l’utilisateur SQL de la base H2. Un attaquant pourrait tenter d’extraire d’autres informations auxquelles ce compte a accès.
+
+Correction appliquée :
+
+Une classe NoteDao a été créée pour centraliser les requêtes SQL sur les notes. Elle utilise des PreparedStatement avec des paramètres ? et les méthodes setInt(), setDouble() et setString().
+
+NotesServlet convertit désormais le paramètre avec Integer.parseInt(). Elle renvoie 400 pour les paramètres invalides et un message neutre en cas d’erreur interne.
+
+Résultats observés après correction :
+
+Paramètre	Code HTTP
+3	200
+abc	400
+3 OR 1=1	400
+UNION SELECT	400
+
+Questions sur la correction :
+
+Pourquoi setInt() ne peut-il pas devenir du SQL ?
+
+PreparedStatement sépare la structure SQL des valeurs des paramètres. La valeur fournie par setInt() est interprétée comme une donnée entière, et non comme une instruction SQL.
+
+Un NoteDao comme attribut de Servlet est-il dangereux ?
+
+Dans notre implémentation, NoteDao ne conserve pas de connexion JDBC ni d’état utilisateur partagé. Les connexions et les variables de traitement sont créées localement pour chaque appel. Le partage de cet objet DAO n’introduit donc pas le même risque que le partage d’un compteur mutable ou d’un utilisateur connecté.
+
+Étape 7 — Une page JSP en MVC
+
+Travail effectué :
+
+Création de ReleveServlet pour contrôler les requêtes, utilisation de NoteDao pour les données et création de /WEB-INF/releve.jsp pour l’affichage HTML.
+
+Difficulté rencontrée :
+
+Une erreur de compilation est apparue à cause d’un multi-catch combinant NumberFormatException et IllegalArgumentException. Elle a été corrigée en utilisant seulement catch (IllegalArgumentException e).
+
+Résultats observés :
+
+* La page /releve?etudiant=3 s’est affichée.
+* Elle contenait initialement deux notes.
+* Une note 16/20 a été ajoutée avec succès et affichée dans le tableau.
+* Après suppression de max="20" dans l’inspecteur, une tentative d’ajout de 25/20 a produit un POST /releve avec le code 400.
+* L’accès direct à /WEB-INF/releve.jsp a produit 404.
+
+Questions :
+
+1. Post/Redirect/Get :
+
+Le contrôleur utilise sendRedirect() après un ajout valide, afin que le navigateur affiche le relevé par une requête GET. Cela évite qu’un rafraîchissement F5 répète automatiquement le POST et crée une note en double.
+
+Le comportement exact de la boîte de dialogue du navigateur après F5 n’a pas été confirmé séparément.
+
+2. Pourquoi placer la JSP dans WEB-INF ?
+
+Un accès direct à /WEB-INF/releve.jsp a renvoyé 404. Le dossier WEB-INF protège les vues contre l’accès direct depuis le navigateur. Seule la Servlet peut transmettre les données à la JSP et effectuer un forward() interne.
+
+3. XSS côté serveur :
+
+Charge utilisée :
+
+<img src=x onerror="alert('XSS')">
+
+Avant correction, la fenêtre XSS est apparue lorsque le commentaire était affiché avec ${n.commentaire}.
+
+Cette expression JSP n’échappait donc pas automatiquement le HTML.
+
+Après remplacement par <c:out value="${n.commentaire}"/>, le commentaire a été affiché comme du texte ordinaire, sans exécution du JavaScript.
+
+Cette correction a été documentée dans SECURITE.md.
+
+4. Que simplifierait JSF ?
+
+JSF prendrait en charge une partie de la gestion des formulaires, de la conversion des valeurs, de leur validation, de l’affichage des erreurs et de la liaison entre les composants de l’interface et les objets Java. Cela réduirait le code manuel des Servlets et des pages JSP.
+
+Étape 8 — Le fichier WAR
+
+Commandes :
+
+mvn -q package
+
+unzip -l target/mes-notes-api-1.0.war
+
+Résultats observés :
+
+La construction Maven s’est terminée sans erreur visible. L’archive WAR contenait 22 entrées, notamment :
+
+* Les cinq classes Java compilées dans WEB-INF/classes/.
+* h2-2.3.232.jar.
+* gson-2.11.0.jar.
+* Les bibliothèques JSTL.
+* WEB-INF/releve.jsp.
+
+Questions :
+
+Pourquoi jakarta.servlet-api est-elle absente du WAR ?
+
+Elle est déclarée avec la portée Maven provided. Le conteneur de Servlets la fournit à l’exécution.
+
+Où déposer le WAR sur Tomcat ?
+
+Dans le dossier webapps/ de Tomcat, afin que le serveur déploie l’application.
+
+Étape 9 — Scénario de test et livrable
+
+Travail effectué :
+
+Un nouveau bloc de tests a été ajouté à api/tests/scenario.sh pour tester l’API Java sur http://localhost:8080.
+
+Les tests couvraient :
+
+* GET /api/matieres : 200 attendu.
+* GET /api/notes?etudiant=3 : 200 attendu.
+* GET /api/notes?etudiant=abc : 400 attendu.
+* Les deux tentatives d’injection SQL : 400 attendu pour chacune.
+* GET /releve?etudiant=3 : 200 attendu.
+* GET /WEB-INF/releve.jsp : 404 attendu.
+* POST /releve avec une note de 25 : 400 attendu.
+* POST /releve avec une note valide : 302 attendu.
+
+Résultat observé :
+
+Erreurs TP 6 : 0
+
+Le scénario a donc validé les neuf tests de l’API Java.
+
+Sécurité :
+
+Les rubriques « Injection SQL », « XSS côté serveur », « Temps réel » et « Notre API : reste à faire » ont été documentées dans SECURITE.md.
+
+L’API Java accepte encore les requêtes sans jeton d’authentification, contrairement à l’API fournie qui renvoie normalement 401 en cas d’absence de jeton. L’authentification et les autorisations restent donc à implémenter.
+
+Git :
+
+La commande git check-ignore api/java/target/ a renvoyé api/java/target/, confirmant que les fichiers de construction Maven sont exclus du suivi Git.
+
+Les commandes de commit, de création du tag et de publication ont été exécutées. Après deux échecs d’authentification GitHub, l’envoi a réussi.
+
+Les tags v5-site et v6-servlet ont été publiés sur le dépôt distant.
+
+Conclusion :
+
+Les composants MVC, l’API Java, les Servlets, JDBC, le DAO, la JSP, la construction WAR et le scénario de test ont été réalisés. Les vulnérabilités SQL Injection et XSS ont été reproduites puis corrigées.
+
+Les points non entièrement vérifiés restent la reconnexion SSE automatique et la démonstration d’un accès HTTP 200 avec le jeton récupéré dans l’URL, qui avait retourné HTTP 401 durant la manipulation.
+
+
+
+
