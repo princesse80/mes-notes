@@ -115,3 +115,18 @@ Jeton exposé : Le jeton d’authentification de l’étudiant, lu depuis sessio
 Correction : Remplacement de innerHTML par createElement(), textContent et replaceChildren() dans notes.js. Après correction, le commentaire s’affiche comme du texte et le script ne s’exécute plus.
 
 Commit de correction : 85814c2
+
+
+TP 6 — Temps réel : jeton dans l’URL
+
+Risque : Le jeton d’authentification est transmis dans l’URL de la connexion SSE (/api/flux?jeton=…). Il peut être récupéré par une personne ayant accès aux journaux du serveur, ce qui permettrait d’usurper l’identité de l’étudiant.
+
+Où l’URL peut être enregistrée : Dans les journaux du serveur, les journaux des proxys et les outils de surveillance réseau.
+
+Solutions :
+
+1. Utiliser un cookie sécurisé avec les attributs HttpOnly et SameSite.
+2. Utiliser un ticket à usage unique valable seulement quelques secondes.
+
+Test effectué : Une requête curl a été envoyée avec un jeton récupéré dans les journaux de l’API. Le code HTTP observé était 401 Unauthorized, au lieu de 200 OK attendu. La lecture des notes avec ce jeton n’a donc pas été démontrée.
+
