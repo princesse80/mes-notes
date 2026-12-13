@@ -130,3 +130,51 @@ Solutions :
 
 Test effectué : Une requête curl a été envoyée avec un jeton récupéré dans les journaux de l’API. Le code HTTP observé était 401 Unauthorized, au lieu de 200 OK attendu. La lecture des notes avec ce jeton n’a donc pas été démontrée.
 
+
+TP 6 — XSS côté serveur (JSP)
+
+Charge utilisée : <img src=x onerror="alert('XSS')">
+
+Vulnérabilité : Le commentaire était affiché dans releve.jsp avec ${n.commentaire}, sans échappement HTML.
+
+Victime : L’utilisateur qui consulte le relevé de notes.
+
+Résultat observé avant correction : Une fenêtre d’alerte « XSS » est apparue, ce qui prouve l’exécution du JavaScript.
+
+Correction : Remplacement de ${n.commentaire} par <c:out value="${n.commentaire}"/>.
+
+Résultat observé après correction : Le commentaire HTML est affiché comme du texte ordinaire, sans exécution du script.
+
+
+
+TP 6 — Injection SQL
+
+Route vulnérable : GET /api/notes?etudiant=…
+
+Charges testées : abc, 3 OR 1=1 et 0 UNION SELECT 1,2,3,4,CURRENT_USER.
+
+Résultats avant correction :
+
+* etudiant=abc : HTTP 500, divulgation de détails SQL.
+* 3 OR 1=1 : HTTP 200, accès aux cinq notes de plusieurs étudiants.
+* UNION SELECT : HTTP 200, divulgation de l’utilisateur de la base de données (SA) dans le champ commentaire.
+
+Correction : Création de NoteDao avec des PreparedStatement et des paramètres ? renseignés par setInt(). Dans NotesServlet, conversion du paramètre avec Integer.parseInt(), réponse HTTP 400 pour les paramètres invalides et message neutre en cas d’erreur interne.
+
+Résultats après correction : Les quatre tests donnent respectivement HTTP 200, 400, 400 et 400.
+
+Commit de correction : À compléter après création du commit de la séance 6.
+
+
+
+TP 6 — Notre API : reste à faire
+
+Notre API Java ne vérifie pas encore les jetons d’authentification. Une requête envoyée sans jeton peut accéder aux routes /api/matieres et /api/notes.
+
+Contrairement à l’API fournie, qui renvoie HTTP 401 lorsqu’un jeton est absent ou invalide, notre API ne protège pas encore l’accès aux données.
+
+Amélioration nécessaire : Implémenter l’authentification et le contrôle des autorisations avant de permettre l’accès aux notes.
+
+
+
+

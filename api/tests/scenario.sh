@@ -174,3 +174,45 @@ done
 
 echo "=== Fin du scénario de test ==="
 
+
+
+# TP 6 — Tests de notre API Java
+B2=http://localhost:8080
+erreurs_tp6=0
+
+tp6_test() {
+    label="$1"
+    attendu="$2"
+    shift 2
+
+    obtenu=$(curl -s -o /dev/null -w "%{http_code}" "$@")
+    echo "$label : attendu=$attendu ; obtenu=$obtenu"
+
+    if [ "$obtenu" != "$attendu" ]; then
+        erreurs_tp6=$((erreurs_tp6 + 1))
+    fi
+}
+
+tp6_test "GET matieres" 200 "$B2/api/matieres"
+tp6_test "GET notes etudiant 3" 200 "$B2/api/notes?etudiant=3"
+tp6_test "GET notes abc" 400 "$B2/api/notes?etudiant=abc"
+
+tp6_test "Injection OR" 400 --get "$B2/api/notes" \
+    --data-urlencode "etudiant=3 OR 1=1"
+
+tp6_test "Injection UNION" 400 --get "$B2/api/notes" \
+    --data-urlencode "etudiant=0 UNION SELECT 1,2,3,4,CURRENT_USER"
+
+tp6_test "GET releve" 200 "$B2/releve?etudiant=3"
+tp6_test "GET JSP protegee" 404 "$B2/WEB-INF/releve.jsp"
+
+tp6_test "POST note 25" 400 -d \
+    "etudiant=3&matiereId=1&valeur=25" "$B2/releve"
+
+tp6_test "POST note correcte" 302 -d \
+    "etudiant=3&matiereId=1&valeur=16&commentaire=Test" "$B2/releve"
+
+echo "Erreurs TP 6 : $erreurs_tp6"
+
+
+
