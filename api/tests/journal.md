@@ -898,3 +898,346 @@ Les points non entièrement vérifiés restent la reconnexion SSE automatique et
 
 
 
+
+# TP 7 — Séance 7 : Spring Boot et JPA
+
+## Objectif
+
+Réécrire l'API Java du TP 6 avec Spring Boot, Spring MVC et Spring Data JPA, tout en conservant le même contrat HTTP. La nouvelle API fonctionne sur le port 8081, indépendamment de l'ancienne API sur le port 8080.
+
+Les observations ci-dessous correspondent aux tests réellement effectués. Les résultats théoriques sont distingués des résultats observés.
+
+## Étape 0 — Création du projet
+
+Le projet Maven a été généré avec Spring Initializr, en utilisant Spring Boot 4.2.0, Java 25, le groupe mr.fst et le paquet mr.fst.mesnotes.
+
+Dépendances sélectionnées :
+- Spring Web
+- Spring Data JPA
+- H2 Database
+- Validation
+
+Le fichier application.properties contient :
+- spring.application.name=mes-notes-spring
+- server.port=8081
+- spring.datasource.url=jdbc:h2:mem:mesnotes
+- spring.jpa.hibernate.ddl-auto=create-drop
+- spring.jpa.show-sql=true
+- spring.jpa.defer-datasource-initialization=true
+
+Commande :
+./mvnw spring-boot:run
+
+Résultat observé :
+Tomcat started on port 8081.
+L'application MesNotesSpringApplication a démarré avec succès.
+
+Question 1 — Où se trouve le serveur par rapport à Jetty du TP 6 ?
+
+Le serveur Tomcat est intégré à l'application Spring Boot, contrairement à Jetty du TP 6, lancé séparément.
+
+Commande :
+./mvnw dependency:tree | grep -i tomcat
+
+Résultat observé :
+Présence de spring-boot-starter-tomcat 4.2.0 et de tomcat-embed-core 11.0.27.
+
+Question 2 — Que regroupe @SpringBootApplication ?
+
+Cette annotation regroupe @SpringBootConfiguration, @EnableAutoConfiguration et @ComponentScan. Elle configure l'application, active la configuration automatique et détecte les composants Spring dans les paquets concernés.
+
+Question 3 — Rôle de chaque propriété et remplacement de Base
+
+spring.application.name définit le nom de l'application.
+server.port définit le port HTTP.
+spring.datasource.url configure la base H2 en mémoire.
+spring.jpa.hibernate.ddl-auto=create-drop demande à Hibernate de créer le schéma au démarrage et de le supprimer à l'arrêt.
+spring.jpa.show-sql affiche les requêtes SQL.
+spring.jpa.defer-datasource-initialization permet d'exécuter data.sql après la création du schéma Hibernate.
+
+Hibernate et JPA remplacent la création manuelle des tables effectuée par la classe Base du TP 6. Le fichier data.sql fournit les données initiales.
+
+## Étape 1 — Les entités
+
+Les classes Matiere et Note ont été créées avec @Entity.
+
+Matiere possède un identifiant défini manuellement, un code unique et obligatoire de longueur maximale 10, un intitulé obligatoire de longueur maximale 80 et un coefficient.
+
+Note possède un identifiant généré automatiquement, un identifiant d'étudiant obligatoire, une valeur, un commentaire de longueur maximale 500 et une relation @ManyToOne vers Matiere.
+
+Les deux entités disposent d'un constructeur sans argument protected, nécessaire à JPA pour instancier les entités sans rendre ce constructeur inutilement public.
+
+Résultat observé :
+Hibernate a généré les tables matiere et note ainsi qu'une contrainte de clé étrangère reliant note.matiere_id à matiere.id.
+
+Question — D'où viennent les noms etudiant_id et matiere_id ?
+
+etudiant_id provient de la conversion automatique du nom de propriété Java etudiantId vers le nom de colonne SQL. matiere_id est défini explicitement par @JoinColumn(name = "matiere_id").
+
+Question — Que produit @ManyToOne ?
+
+Cette annotation définit une relation plusieurs-vers-un : plusieurs notes peuvent appartenir à une même matière. Une clé étrangère est créée dans la table note.
+
+Question — Que deviennent les données après redémarrage ?
+
+Avec la base H2 en mémoire et create-drop, les données ajoutées pendant l'exécution ne sont pas conservées après l'arrêt. Au redémarrage, les tables sont recréées et les données initiales de data.sql sont réinsérées.
+
+Comparaison avec TP 6 :
+Dans le TP 6, le schéma était créé manuellement par JDBC dans Base.java. Dans le TP 7, Hibernate génère les tables à partir des entités et de leurs annotations.
+
+## Étape 2 — Les repositories
+
+MatiereRepository et NoteRepository étendent JpaRepository.
+
+Question — Qui crée leur implémentation et quand ?
+
+Spring Data JPA crée automatiquement les implémentations des repositories lors de l'initialisation de l'application.
+
+Résultat observé :
+Found 2 JPA repository interfaces.
+
+La méthode findByEtudiantIdOrderById permet de rechercher les notes d'un étudiant et de les trier par identifiant.
+
+Test volontaire :
+Le nom a été modifié en findByEtudiantIddOrderById.
+
+Résultat observé :
+Le démarrage a échoué avec BeanCreationException, QueryCreationException et PropertyReferenceException.
+
+Message :
+No property 'etudiantIdd' found for type 'Note'; Did you mean 'etudiantId'?
+
+Conclusion :
+Spring Data JPA vérifie les propriétés utilisées dans les noms des méthodes dérivées. Après correction du nom, l'application a redémarré.
+
+Question — Différence entre JPQL et SQL ?
+
+JPQL interroge les entités Java et leurs attributs. SQL interroge directement les tables et leurs colonnes.
+
+Question — Le paramètre :id protège-t-il de l'injection SQL ?
+
+Le paramètre :id est lié comme une valeur et n'est pas concaténé au texte de la requête. Cela empêche son interprétation comme du code SQL dans cet usage.
+
+## Étape 3 — Premier contrôleur
+
+MatiereController utilise @RestController, @RequestMapping et @GetMapping. Il reçoit MatiereRepository par injection de dépendances.
+
+Commande :
+curl -i http://localhost:8081/api/matieres
+
+Résultats observés :
+- Controller dans mr.fst.mesnotes : HTTP 200.
+- Controller déplacé dans mr.fst.autre : HTTP 404.
+- Controller replacé dans mr.fst.mesnotes : HTTP 200.
+
+Question — Qui crée le repository injecté ?
+
+Spring Data JPA crée son implémentation, puis Spring l'injecte automatiquement dans le constructeur de MatiereController.
+
+Question — Pourquoi obtient-on 404 après déplacement ?
+
+Le Component Scan de l'application démarre dans mr.fst.mesnotes et couvre ses sous-paquets. mr.fst.autre se trouve hors de ce périmètre. Le contrôleur n'est donc plus détecté.
+
+Comparaison avec MatieresServlet :
+Spring MVC évite la gestion manuelle de HttpServlet, doGet(), du mapping des servlets et de la sérialisation des réponses JSON.
+
+## Étape 4 — Lire les notes
+
+Les classes NoteVue, NoteService et NoteController ont été créées.
+
+Commandes et résultats observés :
+
+GET /api/notes?etudiant=3 :
+Deux notes retournées, de valeurs 15.5 et 9.0.
+
+GET /api/notes/1 :
+La note numéro 1 est retournée avec etudiantId=3, matiereId=1 et valeur=15.5.
+
+GET /api/etudiants/3/moyenne :
+{"moyenne":12.25,"admis":true}
+
+Calcul :
+(15.5 × 3 + 9 × 3) / (3 + 3) = 12.25.
+
+Test demandé — Retourner Note directement au lieu de NoteVue
+
+Résultat observé :
+HTTP 200. Le JSON contient un objet matiere complet, au lieu du simple champ matiereId.
+
+Après restauration de NoteVue :
+HTTP 200 et retour au JSON initial avec matiereId=1.
+
+Question — Pourquoi utiliser un DTO ?
+
+Le DTO permet de contrôler les informations exposées, d'éviter de révéler directement les relations de persistance et de stabiliser le contrat de l'API.
+
+Question — Rôle des couches
+
+Controller : reçoit les requêtes HTTP et produit les réponses.
+Service : contient la logique métier.
+Repository : assure l'accès aux données avec JPA.
+
+## Étape 5 — Publier, corriger et supprimer
+
+NouvelleNote est un record utilisant les annotations Bean Validation. Correction est un record destiné au PATCH.
+
+Tests réalisés :
+- POST /api/notes : HTTP 201, Location: /api/notes/6.
+- PATCH /api/notes/6 avec valeur=16 : HTTP 200.
+- GET /api/notes/6 : HTTP 200, valeur=16.0.
+- DELETE /api/notes/6 : HTTP 204.
+- Deuxième DELETE /api/notes/6 avant la gestion globale des erreurs : HTTP 500.
+
+Test PATCH avec un champ supplémentaire :
+PATCH /api/notes/1 avec {"valeur":12,"etudiantId":9}.
+
+Résultat observé :
+HTTP 200. La valeur est devenue 12.0, mais etudiantId est resté égal à 3.
+
+Conclusion :
+Seul le champ valeur est modifié par la méthode de correction. L'identifiant de l'étudiant n'est pas modifié.
+
+Question — À quoi sert @Transactional et pourquoi save() n'est-il pas nécessaire ?
+
+@Transactional ouvre une transaction de persistance. Hibernate détecte les changements effectués sur une entité gérée et peut générer un UPDATE automatiquement lors de la synchronisation avec la base. Ce mécanisme s'appelle le Dirty Checking.
+
+Test sans @Transactional :
+- PATCH /api/notes/1 : HTTP 200, valeur=13.0.
+- GET /api/notes/1 : HTTP 200, valeur=15.5.
+
+Résultat :
+La modification apparaissait dans la réponse PATCH, mais n'était pas conservée en base.
+
+Après restauration de @Transactional :
+- PATCH /api/notes/1 : HTTP 200, valeur=13.0.
+- GET /api/notes/1 : HTTP 200, valeur=13.0.
+
+Conclusion :
+La persistance automatique de la modification a été démontrée avec @Transactional.
+
+## Étape 6 — Gestion des erreurs
+
+Une classe GestionErreurs annotée @RestControllerAdvice et une exception DonneeInvalide ont été créées.
+
+Résultats observés :
+
+- GET /api/notes?etudiant=abc : HTTP 400, requete_invalide.
+- GET /api/notes?etudiant=3 OR 1=1 : HTTP 400, requete_invalide.
+- GET /api/notes/999 : HTTP 404, introuvable.
+- POST avec valeur=25 : HTTP 400, validation.
+- POST avec matiereId=99 : HTTP 400, donnee_invalide.
+- POST avec JSON mal formé : HTTP 400, requete_invalide.
+
+Les réponses utilisent les champs erreur, message et champs.
+
+Question — Pourquoi la tentative OR 1=1 est-elle refusée ?
+
+Spring MVC tente de convertir le paramètre etudiant en Long. La valeur contenant OR 1=1 n'est pas un entier valide. Elle est rejetée avant l'exécution de la requête JPA.
+
+Question — Et si le paramètre était un String ?
+
+La conversion numérique ne rejetterait plus automatiquement cette valeur. Il faudrait valider l'entrée et éviter toute concaténation de données utilisateur dans une requête SQL. Les paramètres liés restent nécessaires.
+
+Question — Pourquoi ne pas exposer les Stack Traces ?
+
+Elles peuvent révéler des informations internes sur l'application, son code et ses dépendances. Les réponses testées utilisent des messages contrôlés sans trace de pile Java.
+
+## Étape 7 — Observer le SQL Hibernate
+
+Avant optimisation, la consultation des notes de l'étudiant 3 a montré trois SELECT associés au chargement des notes et des deux matières.
+
+Après modification du repository avec JOIN FETCH, un seul SELECT a été observé pour ce même endpoint.
+
+Résultat :
+Avant : 3 SELECT.
+Après : 1 SELECT.
+
+Le nombre de requêtes observées a diminué de deux, soit environ 66,7 %.
+
+Question 1 — Qu'est-ce que le problème N+1 ?
+
+Le problème N+1 apparaît lorsqu'une première requête récupère N entités, puis que N requêtes supplémentaires sont exécutées pour charger leurs associations.
+
+Question 2 — Que se passe-t-il avec 30 notes dans 30 matières différentes ?
+
+Résultat théorique, non testé :
+Sans optimisation, le chargement peut nécessiter 31 SELECT : un pour les notes et trente pour les matières. Avec JOIN FETCH, un seul SELECT peut suffire pour récupérer les notes et leurs matières.
+
+Question 3 — Quelle différence entre EAGER et LAZY ?
+
+EAGER correspond au chargement immédiat d'une association.
+LAZY correspond à un chargement différé, lorsque l'association doit être utilisée.
+
+Par défaut, @ManyToOne est EAGER et @OneToMany est LAZY.
+
+Conclusion :
+JOIN FETCH permet de contrôler explicitement le chargement des associations et de réduire le nombre d'accès à la base.
+
+## Étape 8 — Tests et livrables
+
+La variable B3=http://localhost:8081 a été ajoutée à api/tests/scenario.sh, ainsi que des tests de lecture, de gestion des erreurs et de cycle de vie d'une note.
+
+Résultats observés lors des tests exécutés directement dans le terminal :
+
+Lecture :
+- GET matières : 200.
+- GET notes étudiant 3 : 200.
+- GET moyenne étudiant 3 : 200.
+
+Erreurs :
+- Étudiant invalide : 400.
+- Note inexistante : 404.
+- Valeur 25 : 400.
+- JSON mal formé : 400.
+
+Cycle de vie :
+- POST : 201, note créée avec ID 6.
+- PATCH : 200.
+- DELETE : 204.
+- DELETE répété : 404.
+
+Ces tests TP 7 ont été exécutés directement. Le scénario complet scenario.sh, qui contient également les tests précédents, n'a pas encore été validé en une seule exécution.
+
+Comparaison du nombre de lignes Java :
+
+Commande :
+wc -l api/java/src/main/java/mr/fst/mesnotes/*.java api/spring/src/main/java/mr/fst/mesnotes/*.java
+
+Résultats :
+- TP 6 : 309 lignes, 5 fichiers Java.
+- TP 7 : 435 lignes, 13 fichiers Java.
+
+Le nombre total de lignes est plus élevé dans notre projet Spring Boot, notamment en raison des couches supplémentaires, des DTO et de la gestion des erreurs.
+
+Comparaison technique :
+
+TP 6 :
+Servlets, JDBC, DAO, construction manuelle de certaines requêtes et gestion explicite des réponses HTTP.
+
+TP 7 :
+Spring MVC, Spring Data JPA, Hibernate, injection de dépendances, validation déclarative, DTO et gestion centralisée des exceptions.
+
+La nouvelle organisation sépare davantage les responsabilités et automatise plusieurs opérations techniques.
+
+Sécurité :
+
+Test :
+POST /api/notes sans en-tête Authorization ni jeton JWT.
+
+Résultat observé :
+HTTP 201 Created, avec création de la note numéro 7.
+
+Conclusion :
+L'API Spring Boot accepte encore une modification des notes sans authentification. La validation des données et les paramètres JPA ne remplacent pas l'authentification ni le contrôle des autorisations.
+
+Les protections du framework et les limites de sécurité ont été ajoutées à SECURITE.md.
+
+## Conclusion générale
+
+Le TP 7 a permis de reconstruire l'API de gestion des notes avec Spring Boot, Spring MVC, JPA et Hibernate.
+
+Les tests ont démontré le fonctionnement des repositories, de l'injection de dépendances, des contrôleurs REST, des DTO, des transactions, de la validation et de la gestion des erreurs.
+
+L'optimisation JOIN FETCH a réduit le nombre de requêtes SELECT pour le chargement des notes et matières associées.
+
+La principale amélioration de sécurité restant à réaliser est l'authentification des utilisateurs et le contrôle des autorisations selon leurs rôles.

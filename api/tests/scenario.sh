@@ -215,4 +215,68 @@ tp6_test "POST note correcte" 302 -d \
 echo "Erreurs TP 6 : $erreurs_tp6"
 
 
+B3=http://localhost:8081
+
+# TP 7 — Tests de lecture Spring Boot
+
+echo "=== TP 7 : GET ==="
+
+curl -s -o /dev/null -w "GET matières : %{http_code}\n" \
+  "$B3/api/matieres"
+
+curl -s -o /dev/null -w "GET notes étudiant 3 : %{http_code}\n" \
+  "$B3/api/notes?etudiant=3"
+
+curl -s -o /dev/null -w "GET moyenne étudiant 3 : %{http_code}\n" \
+  "$B3/api/etudiants/3/moyenne"
+
+
+# TP 7 — Tests des erreurs Spring Boot
+
+echo "=== TP 7 : Erreurs ==="
+
+curl -s -o /dev/null -w "Etudiant invalide : %{http_code}\n" \
+  "$B3/api/notes?etudiant=abc"
+
+curl -s -o /dev/null -w "Note inexistante : %{http_code}\n" \
+  "$B3/api/notes/999"
+
+curl -s -o /dev/null -w "Valeur 25 : %{http_code}\n" \
+  -X POST "$B3/api/notes" \
+  -H "Content-Type: application/json" \
+  -d '{"etudiantId":4,"matiereId":2,"valeur":25}'
+
+curl -s -o /dev/null -w "JSON mal formé : %{http_code}\n" \
+  -X POST "$B3/api/notes" \
+  -H "Content-Type: application/json" \
+  -d '{"valeur":'
+
+
+# TP 7 — Cycle de vie d'une note
+
+echo "=== TP 7 : POST / PATCH / DELETE ==="
+
+REPONSE=$(curl -s -i -X POST "$B3/api/notes" \
+  -H "Content-Type: application/json" \
+  -d '{"etudiantId":4,"matiereId":2,"valeur":14.5,"commentaire":"Test TP7"}')
+
+echo "$REPONSE" | head -n 1
+
+ID=$(echo "$REPONSE" | sed -n 's/^[Ll]ocation: .*\/api\/notes\/\([0-9]*\).*/\1/p' | tr -d '\r')
+
+echo "ID créé : $ID"
+
+if [ -n "$ID" ]; then
+  curl -s -o /dev/null -w "PATCH : %{http_code}\n" \
+    -X PATCH "$B3/api/notes/$ID" \
+    -H "Content-Type: application/json" \
+    -d '{"valeur":16}'
+
+  curl -s -o /dev/null -w "DELETE : %{http_code}\n" \
+    -X DELETE "$B3/api/notes/$ID"
+
+  curl -s -o /dev/null -w "DELETE répété : %{http_code}\n" \
+    -X DELETE "$B3/api/notes/$ID"
+fi
+
 

@@ -178,3 +178,38 @@ Amélioration nécessaire : Implémenter l’authentification et le contrôle de
 
 
 
+## TP 7 — Sécurité de l'API Spring Boot
+
+### Protections apportées par le framework
+
+- Spring MVC vérifie la conversion des paramètres HTTP vers les types Java attendus.
+- Bean Validation refuse les notes invalides, notamment une valeur supérieure à 20.
+- Spring Data JPA utilise des paramètres liés, ce qui évite de construire les requêtes SQL par concaténation.
+- @RestControllerAdvice permet de retourner des réponses d'erreur contrôlées sans exposer de trace de pile Java dans les réponses testées.
+
+### Tests réalisés
+
+- GET /api/notes?etudiant=abc : HTTP 400.
+- GET /api/notes?etudiant=3 OR 1=1 : HTTP 400.
+- GET /api/notes/999 : HTTP 404.
+- POST avec valeur=25 : HTTP 400.
+- POST avec matiereId=99 : HTTP 400.
+- POST avec JSON mal formé : HTTP 400.
+
+### Vulnérabilité restante : absence d'authentification
+
+Test : POST /api/notes sans en-tête Authorization et sans jeton JWT.
+
+Résultat observé : HTTP 201 Created.
+Une nouvelle note a été créée avec l'identifiant 7.
+
+Conclusion : L'API Spring Boot accepte actuellement la création d'une note sans authentification.
+
+### Améliorations nécessaires
+
+- Ajouter une authentification, par exemple avec Spring Security et JWT.
+- Contrôler les autorisations selon les rôles étudiant, enseignant et administrateur.
+- Empêcher un étudiant d'accéder aux notes d'un autre étudiant.
+- Restreindre la création, la correction et la suppression des notes aux utilisateurs autorisés.
+
+Conclusion générale : Spring Boot facilite la validation, l'accès aux données et la gestion des erreurs, mais ne remplace pas la mise en place explicite de l'authentification et des autorisations.
