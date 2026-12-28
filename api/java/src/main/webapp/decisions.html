@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>Mes notes - Décisions</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <script src="js/modele-decisions.js" defer></script>
+    <script src="js/vue-decisions.js" defer></script>
+    <script src="js/controleur-decisions.js" defer></script>
+</head>
+
+<body>
+
+    <header>
+        <h1>Mes notes</h1>
+        <p>Espace enseignant - Réclamations</p>
+    </header>
+
+    <main>
+
+        <h2>Réclamations à traiter</h2>
+
+        <label for="filtre-matiere">
+            Filtrer par matière
+        </label>
+
+        <select id="filtre-matiere">
+            <option value="">
+                Toutes les matières
+            </option>
+        </select>
+
+        <p id="message"
+           role="status"
+           aria-live="polite"></p>
+
+        <section id="liste-decisions"
+                 aria-label="Réclamations ouvertes">
+        </section>
+
+    </main>
+
+</body>
+</html>

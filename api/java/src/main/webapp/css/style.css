@@ -1,0 +1,132 @@
+:root {
+    font-family: system-ui, sans-serif;
+    color: #182b3a;
+    background: #f4f7fa;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+}
+
+header {
+    background: #173a56;
+    color: white;
+    padding: 1.5rem max(1rem, calc((100vw - 900px)/2));
+}
+
+header h1 {
+    margin: 0;
+}
+
+header p {
+    margin: 0.5rem 0 0;
+}
+
+main {
+    max-width: 900px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+}
+
+#filtre-matiere {
+    max-width: 100%;
+    margin: 0.5rem 0 1rem;
+}
+
+#liste-decisions {
+    display: grid;
+    gap: 1rem;
+}
+
+.reclamation {
+    background: white;
+    padding: 1.25rem;
+    border: 1px solid #dde4ec;
+    border-radius: 12px;
+    box-shadow: 0 2px 9px #162a3c0c;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.reclamation h3 {
+    margin: 0 0 0.7rem;
+}
+
+.reclamation p {
+    margin: 0.4rem 0;
+}
+
+label {
+    font-weight: 600;
+    display: block;
+    margin-top: 0.9rem;
+}
+
+input,
+select,
+textarea,
+button {
+    font: inherit;
+    padding: 0.65rem;
+    border-radius: 7px;
+    max-width: 100%;
+}
+
+input,
+select,
+textarea {
+    width: 100%;
+    border: 1px solid #8c9aa8;
+    background: white;
+}
+
+textarea {
+    min-height: 90px;
+    resize: vertical;
+}
+
+button {
+    border: 0;
+    background: #17678d;
+    color: white;
+    margin-top: 1rem;
+    cursor: pointer;
+    min-height: 44px;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+.champ-erreur,
+.erreur {
+    color: #9c2222;
+}
+
+.succes {
+    color: #186339;
+}
+
+@media (min-width: 700px) {
+    .grille-formulaire {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+    }
+}
+
+@media (max-width: 375px) {
+    main {
+        margin: 1rem auto;
+        padding: 0 0.75rem;
+    }
+
+    .reclamation {
+        padding: 0.85rem;
+    }
+}
